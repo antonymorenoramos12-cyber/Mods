@@ -1,0 +1,654 @@
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style></head><body>
+<title data-keep>Forja Bedrock</title>
+<meta data-keep name="claude:search" content="Tienda de add-ons premium para Minecraft Bedrock con catálogo de mods, un creador de mods de pago (armas y comida con textura de 16 por 16 y paquete .mcaddon) y un panel de administración que solo ve el dueño. Estética oscura con pixel art. También se la puede llamar marketplace de mods o tienda de add-ons.">
+<meta data-keep name="claude:viewport-fit-sides" content="cover">
+<link data-keep rel="preconnect" href="https://fonts.googleapis.com">
+<link data-keep rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link data-keep rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;500&family=Pixelify+Sans:wght@500;700&display=swap">
+<style id="css">
+/* Layout: columna ancha a la izquierda, texto alineado a la izquierda, paneles cuadrados tipo interfaz de Minecraft. */
+:root{
+  --bg:#e7e9ec; --surface:#f6f7f9; --surface2:#dde0e5; --fg:#16181d; --muted:#555b66; --line:#c3c8d0;
+  --accent:#8f5700; --accent-fg:#ffffff; --accent-soft:#efdcb6; --good:#18703f; --bad:#ae3326;
+  --f-display:'Pixelify Sans','Courier New',monospace; --f-body:'Inter',system-ui,sans-serif; --f-mono:'JetBrains Mono',ui-monospace,monospace;
+}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
+  --bg:#121418; --surface:#1b1e24; --surface2:#252932; --fg:#e9e7e1; --muted:#9aa0ac; --line:#2f343e;
+  --accent:#e5a823; --accent-fg:#1a1200; --accent-soft:#3a2d0c; --good:#58c27d; --bad:#ef6a58; color-scheme:dark}}
+:root[data-theme="dark"]{
+  --bg:#121418; --surface:#1b1e24; --surface2:#252932; --fg:#e9e7e1; --muted:#9aa0ac; --line:#2f343e;
+  --accent:#e5a823; --accent-fg:#1a1200; --accent-soft:#3a2d0c; --good:#58c27d; --bad:#ef6a58; color-scheme:dark}
+
+*{box-sizing:border-box}
+body{background:var(--bg);color:var(--fg);font:400 15px/1.55 var(--f-body);margin:0;
+  padding-block:0 72px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);background:var(--bg);z-index:30}
+.wrap{max-width:1080px;margin:0 auto}
+h1,h2,h3{font-family:var(--f-display);font-weight:700;line-height:1.1;margin:0;text-wrap:balance}
+h1{font-size:clamp(30px,6vw,52px)} h2{font-size:24px} h3{font-size:20px}
+p{margin:0}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+.mono{font-family:var(--f-mono)}
+.muted{color:var(--muted)}
+
+/* Cabecera */
+.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;background:var(--bg);border-bottom:2px solid var(--line);margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+.bar{display:flex;align-items:center;justify-content:space-between;gap:8px 16px;flex-wrap:wrap;padding:10px 0}
+.logo{display:flex;align-items:center;gap:10px;text-decoration:none;font:700 22px var(--f-display)}
+.logo svg{width:32px;height:32px;background:var(--surface2);border:2px solid var(--line)}
+.nav{display:flex;gap:6px;flex-wrap:wrap}
+.nav-a{display:inline-flex;align-items:center;gap:6px;min-height:40px;padding:0 12px;text-decoration:none;font-weight:600;border:2px solid transparent}
+.nav-a.on{border-color:var(--accent);background:var(--accent-soft)}
+.nav-a:hover{background:var(--surface2)}
+.badge{font:700 10px var(--f-mono);letter-spacing:.08em;background:var(--accent);color:var(--accent-fg);padding:2px 5px}
+.banner{background:var(--accent);color:var(--accent-fg);font-weight:600;padding:10px 16px;margin-inline:calc(-1 * max(16px,env(safe-area-inset-left,0px)));padding-inline:max(16px,env(safe-area-inset-left,0px))}
+
+/* Botones y campos */
+.btn{appearance:none;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 18px;
+  font:600 14px var(--f-body);text-decoration:none;color:var(--fg);background:var(--surface2);border:2px solid var(--line);
+  box-shadow:inset -3px -3px 0 rgba(0,0,0,.18),inset 3px 3px 0 rgba(255,255,255,.3)}
+.btn:hover{filter:brightness(1.06)}
+.btn:active{box-shadow:inset 3px 3px 0 rgba(0,0,0,.2)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-fg)}
+.btn.danger{color:var(--bad);border-color:var(--bad)}
+.btn.sm{min-height:36px;padding:0 12px;font-size:13px}
+.btn[disabled]{opacity:.5;cursor:not-allowed}
+.chip{appearance:none;cursor:pointer;min-height:36px;padding:0 12px;font:500 13px var(--f-body);color:var(--fg);background:var(--surface);border:2px solid var(--line)}
+.chip.on{background:var(--accent-soft);border-color:var(--accent);font-weight:600}
+input,select,textarea{font:400 15px var(--f-body);color:var(--fg);background:var(--surface);border:2px solid var(--line);padding:10px 12px;width:100%;min-height:44px;border-radius:0}
+textarea{resize:vertical}
+input[type=color]{padding:2px;min-height:44px;width:56px;cursor:pointer}
+input[type=checkbox]{width:22px;min-height:22px;height:22px;accent-color:var(--accent)}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font:600 12px var(--f-body);letter-spacing:.06em;text-transform:uppercase;color:var(--muted)}
+.field small{color:var(--muted);font-size:12px}
+.field.chk{flex-direction:row;align-items:center;gap:10px}
+.field.chk label{text-transform:none;letter-spacing:0;font-size:14px;color:var(--fg)}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+
+/* Portada */
+.hero{padding:40px 0 24px;display:flex;flex-direction:column;gap:16px;max-width:720px}
+.hero p{font-size:17px;color:var(--muted)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.pill{font:500 12px var(--f-mono);padding:4px 8px;border:2px solid var(--line);background:var(--surface)}
+.stats{display:flex;gap:24px;flex-wrap:wrap;padding:14px 0 28px;border-bottom:2px solid var(--line)}
+.stat b{display:block;font:700 28px var(--f-display);color:var(--accent);font-variant-numeric:tabular-nums}
+.stat span{font-size:13px;color:var(--muted)}
+.tools{display:flex;gap:12px;flex-wrap:wrap;align-items:center;padding:20px 0}
+.tools .search{flex:1 1 220px;max-width:340px}
+.cards{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:16px}
+.card{display:flex;flex-direction:column;background:var(--surface);border:2px solid var(--line);min-width:0}
+.ico{background:var(--surface2);display:flex;justify-content:center;padding:18px;border-bottom:2px solid var(--line)}
+.ico svg{width:96px;height:96px}
+.cbody{display:flex;flex-direction:column;gap:8px;padding:14px;flex:1}
+.cbody p{color:var(--muted);font-size:14px;flex:1}
+.meta{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.tag{font:600 11px var(--f-body);letter-spacing:.06em;text-transform:uppercase;background:var(--accent-soft);color:var(--fg);padding:3px 7px;border:1px solid var(--accent)}
+.tag.ex{background:transparent;border-style:dashed;color:var(--muted);border-color:var(--line)}
+.ver{font:400 12px var(--f-mono);color:var(--muted)}
+.cfoot{display:flex;align-items:center;justify-content:space-between;gap:10px;padding-top:6px}
+.price{font:700 24px var(--f-display)}
+.empty{padding:32px;border:2px dashed var(--line);color:var(--muted)}
+
+/* Creador */
+.page-h{padding:32px 0 16px;display:flex;flex-direction:column;gap:10px;max-width:680px}
+.page-h p{color:var(--muted)}
+.plans{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr));gap:16px;margin:8px 0 24px}
+.plan{background:var(--surface);border:2px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:10px}
+.plan .price{color:var(--accent)}
+.panel{background:var(--surface);border:2px solid var(--line);padding:16px;display:flex;flex-direction:column;gap:14px;min-width:0}
+.builder{display:grid;grid-template-columns:minmax(0,1fr);gap:16px;align-items:start}
+@media (min-width:860px){.builder{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}}
+.paint{width:100%;max-width:320px;aspect-ratio:1;image-rendering:pixelated;touch-action:none;border:2px solid var(--line);cursor:crosshair;display:block}
+.sw{display:flex;gap:6px;flex-wrap:wrap}
+.sw button{width:30px;height:30px;border:2px solid var(--line);padding:0;cursor:pointer}
+.sw button.on{outline:3px solid var(--accent);outline-offset:1px}
+.prev{width:64px;height:64px;image-rendering:pixelated;background:var(--surface2);border:2px solid var(--line)}
+pre.code{margin:0;font:400 12px/1.5 var(--f-mono);background:var(--bg);border:2px solid var(--line);padding:12px;overflow:auto;max-height:360px;white-space:pre}
+.notice{border-left:4px solid var(--accent);background:var(--accent-soft);padding:10px 12px;font-size:14px}
+
+/* Admin */
+.tabs{display:flex;gap:6px;overflow-x:auto;padding:4px 0 14px}
+.tiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:12px}
+.tile{background:var(--surface);border:2px solid var(--line);padding:12px}
+.tile b{display:block;font:700 30px var(--f-display);font-variant-numeric:tabular-nums}
+.tile span{font-size:13px;color:var(--muted)}
+.li{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap;padding:12px;background:var(--surface);border:2px solid var(--line);margin-top:8px}
+.li .t{min-width:0;flex:1 1 180px}
+.li .t b{display:block;overflow-wrap:anywhere}
+.code-new{font:500 15px var(--f-mono);letter-spacing:.04em}
+.stack{display:flex;flex-direction:column;gap:16px}
+.pubbar{position:fixed;left:0;right:0;bottom:0;z-index:25;background:var(--surface);border-top:2px solid var(--accent);
+  padding:10px max(16px,env(safe-area-inset-right,0px)) calc(10px + env(safe-area-inset-bottom,0px)) max(16px,env(safe-area-inset-left,0px));
+  display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pubbar[hidden]{display:none}
+footer{border-top:2px solid var(--line);margin-top:48px;padding:20px 0;color:var(--muted);font-size:13px}
+.toast{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(84px + env(safe-area-inset-bottom,0px));background:var(--fg);color:var(--bg);padding:10px 16px;font-weight:600;z-index:40;max-width:calc(100% - 32px)}
+@media (prefers-reduced-motion:no-preference){.card{transition:transform .12s}.card:hover{transform:translateY(-2px)}}
+</style>
+<div id="root"></div>
+<script id="state" type="application/json">{"v":1,"site":{"name":"Forja Bedrock","heroTitle":"Add-ons premium para Minecraft Bedrock","heroSub":"Armas, mobs, estructuras y sistemas completos, listos para tu mundo. Y un creador para hacer tus propios mods.","version":"1.26","announcement":"","announceOn":false,"whatsapp":"","currency":"$","creatorOn":true},"plans":[{"id":"p7","name":"Pase de 7 días","days":7,"price":3},{"id":"p30","name":"Pase de 30 días","days":30,"price":8},{"id":"life","name":"De por vida","days":0,"price":25}],"mods":[{"id":"m1","name":"Reinos medievales","cat":"Survival","version":"1.26","desc":"Minerales nuevos, armas, armaduras y herramientas especiales, más animales para tu survival medieval.","premium":true,"price":6,"downloadUrl":"","hue":28,"example":true},{"id":"m2","name":"Prehistoria","cat":"Mobs","version":"1.26","desc":"Armas de piedra, armaduras de hueso y mobs montables de la era prehistórica.","premium":true,"price":5,"downloadUrl":"","hue":135,"example":true},{"id":"m3","name":"Arena Cornucopia","cat":"Minijuego","version":"1.26","desc":"Arena de 4 zonas con estructuras, botín y una cornucopia en el centro.","premium":true,"price":7,"downloadUrl":"","hue":2,"example":true},{"id":"m4","name":"Mano secundaria y luz dinámica","cat":"Mecánicas","version":"1.26","desc":"Usa una segunda mano libre y haz que los objetos que llevas iluminen el entorno.","premium":false,"price":0,"downloadUrl":"","hue":205,"example":true},{"id":"m5","name":"Nave espacial","cat":"Estructuras","version":"1.26","desc":"Nave con varias zonas y habitaciones interiores que se construye con un solo /function.","premium":true,"price":3,"downloadUrl":"","hue":265,"example":true},{"id":"m6","name":"Armaduras con habilidad","cat":"Equipo","version":"1.26","desc":"Armaduras y armas en 3D, cada una con una habilidad especial.","premium":true,"price":4,"downloadUrl":"","hue":48,"example":true}],"codes":[]}</script>
+<script id="app">
+(function(){
+'use strict';
+const NS='http://www.w3.org/2000/svg';
+const RESET=':root{color-scheme:light;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}body{margin:0;font:14px system-ui,sans-serif}img{max-width:100%}[hidden]{display:none!important}';
+const CATS=['Survival','Mobs','Equipo','Estructuras','Minijuego','Mecánicas'];
+const S=JSON.parse(document.getElementById('state').textContent);
+const root=document.getElementById('root');
+const env={owner:false,uid:null,art:null,db:null,dl:null,visits:null};
+const hasClaude=!!window.claude;
+let D=null, editing=null, barEl=null, toastEl=null, adminTab='resumen', mine=null;
+const filter={cat:'Todos',q:''};
+const VIEWS=['catalogo','creador','admin'];
+let view=VIEWS.includes(location.hash.slice(1))?location.hash.slice(1):'catalogo';
+
+/* ---------- utilidades ---------- */
+function h(tag,attrs,...kids){
+  const el=document.createElement(tag);
+  for(const k in attrs||{}){
+    const v=attrs[k]; if(v==null||v===false) continue;
+    if(k==='class') el.className=v;
+    else if(k.startsWith('on')) el.addEventListener(k.slice(2),v);
+    else if(k==='value') el.value=v;
+    else if(k==='checked') el.checked=!!v;
+    else el.setAttribute(k,v===true?'':v);
+  }
+  for(const kid of kids.flat(Infinity)){ if(kid==null||kid===false) continue; el.append(kid instanceof Node?kid:document.createTextNode(String(kid))); }
+  return el;
+}
+const esc=s=>String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;');
+const clamp=(n,a,b)=>Math.min(b,Math.max(a,Number(n)||0));
+const slug=s=>String(s).toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-z0-9]+/g,'_').replace(/^_+|_+$/g,'');
+const money=n=>{n=Number(n)||0;return S.site.currency+(n%1?n.toFixed(2):n)};
+const httpsOnly=u=>/^https:\/\//i.test(u||'')?u:'';
+const uuid=()=>crypto.randomUUID?crypto.randomUUID():'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g,c=>{const r=Math.random()*16|0;return(c==='x'?r:(r&3|8)).toString(16)});
+function hash32(s){let x=2166136261;for(const c of String(s)){x^=c.charCodeAt(0);x=Math.imul(x,16777619)}return x>>>0||1}
+function waLink(text){const n=(S.site.whatsapp||'').replace(/\D/g,'');return n?'https://wa.me/'+n+'?text='+encodeURIComponent(text):''}
+function toast(msg){
+  if(!toastEl){toastEl=h('div',{class:'toast',role:'status'});document.body.append(toastEl)}
+  toastEl.textContent=msg;toastEl.hidden=false;clearTimeout(toast.t);toast.t=setTimeout(()=>{toastEl.hidden=true},2800);
+}
+async function copyText(t){try{await navigator.clipboard.writeText(t);toast('Copiado')}catch(e){toast('No se pudo copiar, selecciónalo a mano')}}
+async function sha(t){
+  if(!(window.crypto&&crypto.subtle)) throw new Error('nocrypto');
+  const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode(String(t).toUpperCase().replace(/[^A-Z0-9]/g,'')));
+  return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');
+}
+function randCode(){
+  const A='ABCDEFGHJKLMNPQRSTUVWXYZ23456789',b=crypto.getRandomValues(new Uint8Array(12));let s='';
+  b.forEach((x,i)=>{s+=A[x%32];if(i%4===3&&i<11)s+='-'});return s;
+}
+function twoStep(btn,label,action){
+  let armed=false,t;const orig=btn.textContent;
+  btn.addEventListener('click',()=>{
+    if(!armed){armed=true;btn.textContent=label;t=setTimeout(()=>{armed=false;btn.textContent=orig},3000)}
+    else{clearTimeout(t);armed=false;btn.textContent=orig;action()}
+  });return btn;
+}
+function pixelIcon(seed,hue){
+  let x=hash32(seed)|0||1;const rnd=()=>{x^=x<<13;x^=x>>>17;x^=x<<5;return((x>>>0)%1000)/1000};
+  const svg=document.createElementNS(NS,'svg');svg.setAttribute('viewBox','0 0 8 8');svg.setAttribute('shape-rendering','crispEdges');svg.setAttribute('aria-hidden','true');
+  const hu=Number(hue)||0;
+  for(let y=0;y<8;y++)for(let c=0;c<4;c++){
+    if(rnd()>0.42){
+      const fill='hsl('+hu+' 58% '+(rnd()>0.65?'70%':'46%')+')';
+      [c,7-c].forEach(cx=>{const r=document.createElementNS(NS,'rect');r.setAttribute('x',cx);r.setAttribute('y',y);r.setAttribute('width',1);r.setAttribute('height',1);r.setAttribute('fill',fill);svg.append(r)});
+    }else rnd();
+  }
+  return svg;
+}
+function buildDoc(st){
+  const keep=[...document.querySelectorAll('[data-keep]')].filter(e=>e.tagName!=='TITLE').map(e=>e.outerHTML).join('');
+  const css=document.getElementById('css').textContent,app=document.getElementById('app').textContent;
+  const json=JSON.stringify(st).replace(/</g,'\\u003c');
+  return '<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>'+RESET+'</style></head><body><title>'+esc(st.site.name)+'</title>'+keep+'<style id="css">'+css+'</style><div id="root"></div><script id="state" type="application/json">'+json+'<\/script><script id="app">'+app+'<\/script></body></html>';
+}
+
+/* ---------- visitas (solo cuentan quienes pueden escribir en db) ---------- */
+let tracked=false;
+async function trackVisit(){
+  if(tracked||!env.db||!env.uid) return; tracked=true;
+  try{
+    const ref=env.db.doc('visits/'+env.uid),s=await ref.get(),p=s.exists?s.data():{},now=Date.now();
+    mine={first:p.first||now,last:now,n:(p.n||0)+1,buys:p.buys||0,creator:p.creator||0};
+    await ref.set(mine);
+  }catch(e){mine=null}
+}
+async function bump(field){
+  if(!mine||!env.db||!env.uid) return;
+  try{mine[field]=(mine[field]||0)+1;await env.db.doc('visits/'+env.uid).update({[field]:mine[field]})}catch(e){}
+}
+async function loadVisits(){
+  if(!env.db||!env.owner) return;
+  try{const s=await env.db.collection('visits').get();env.visits=s.docs.map(d=>d.data())}catch(e){env.visits=[]}
+  if(view==='admin'&&adminTab==='resumen'&&D) refreshAdmin();
+}
+
+/* ---------- acceso al creador ---------- */
+function getUnlock(){
+  try{
+    const u=JSON.parse(localStorage.getItem('fb_unlock')||'null');
+    if(!u||!S.codes.some(c=>c.hash===u.h)) return null;
+    if(u.exp&&u.exp<Date.now()) return null;
+    return u;
+  }catch(e){return null}
+}
+async function redeem(input,btn){
+  const raw=input.value.trim();if(!raw){toast('Escribe tu código');return}
+  btn.disabled=true;
+  try{
+    const hh=await sha(raw),c=S.codes.find(x=>x.hash===hh);
+    if(!c){toast('Código no válido');return}
+    const days=Number(c.days)||0;
+    try{localStorage.setItem('fb_unlock',JSON.stringify({h:hh,exp:days?Date.now()+days*864e5:0,plan:c.planName}))}catch(e){toast('Este navegador no guarda el acceso; mantén el código a mano')}
+    toast('Acceso activado');render();
+  }catch(e){toast('Tu navegador no permite validar códigos aquí')}
+  finally{btn.disabled=false}
+}
+
+/* ---------- vistas ---------- */
+function header(){
+  const link=(id,label,badge)=>h('a',{class:'nav-a'+(view===id?' on':''),href:'#'+id,'aria-current':view===id?'page':null},label,badge&&h('span',{class:'badge'},badge));
+  return [
+    S.site.announceOn&&S.site.announcement&&h('div',{class:'banner'},S.site.announcement),
+    h('header',{class:'top'},h('div',{class:'wrap bar'},
+      h('a',{class:'logo',href:'#catalogo'},pixelIcon('forja',38),h('span',null,S.site.name)),
+      h('nav',{class:'nav','aria-label':'Principal'},link('catalogo','Catálogo'),S.site.creatorOn&&link('creador','Creador','PRO'),env.owner&&link('admin','Admin'))))
+  ].filter(Boolean);
+}
+function footer(){
+  return h('footer',{class:'wrap'},S.site.name+' · Add-ons para Minecraft Bedrock '+S.site.version+'. No estamos afiliados a Mojang ni a Microsoft.');
+}
+
+function card(m){
+  const buy=m.premium;
+  let act;
+  if(buy){
+    const l=waLink('Hola, quiero comprar el mod "'+m.name+'" ('+money(m.price)+').');
+    act=l?h('a',{class:'btn primary',href:l,target:'_blank',rel:'noopener',onclick:()=>bump('buys')},'Comprar'):h('button',{class:'btn',disabled:true},'Próximamente');
+  }else{
+    const u=httpsOnly(m.downloadUrl);
+    act=u?h('a',{class:'btn',href:u,target:'_blank',rel:'noopener'},'Descargar'):h('button',{class:'btn',disabled:true},'Sin enlace');
+  }
+  return h('article',{class:'card'},
+    h('div',{class:'ico'},pixelIcon(m.id,m.hue)),
+    h('div',{class:'cbody'},
+      h('div',{class:'meta'},h('span',{class:'tag'},m.cat),h('span',{class:'ver'},'Bedrock '+(m.version||S.site.version)),m.example&&env.owner&&h('span',{class:'tag ex'},'Ejemplo')),
+      h('h3',null,m.name),h('p',null,m.desc),
+      h('div',{class:'cfoot'},h('span',{class:'price'},buy?money(m.price):'Gratis'),act)));
+}
+
+function viewCatalog(){
+  const grid=h('div',{class:'cards'}),top=h('div');
+  const cats=['Todos',...new Set(S.mods.map(m=>m.cat))];
+  const chips=h('div',{class:'chips'});
+  const fill=()=>{
+    const q=filter.q.toLowerCase();
+    const list=S.mods.filter(m=>(filter.cat==='Todos'||m.cat===filter.cat)&&(!q||(m.name+' '+m.desc).toLowerCase().includes(q)));
+    grid.replaceChildren(...(list.length?list.map(card):[h('div',{class:'empty'},'No hay add-ons con ese filtro.')]));
+    chips.replaceChildren(...cats.map(c=>h('button',{class:'chip'+(filter.cat===c?' on':''),onclick:()=>{filter.cat=c;fill()}},c)));
+  };
+  fill();
+  const prem=S.mods.filter(m=>m.premium).length;
+  return h('div',null,
+    h('section',{class:'hero'},
+      h('div',{class:'chips'},h('span',{class:'pill'},'Bedrock '+S.site.version),h('span',{class:'pill'},'.mcaddon'),h('span',{class:'pill'},'BP + RP')),
+      h('h1',null,S.site.heroTitle),h('p',null,S.site.heroSub),
+      h('div',{class:'row'},h('button',{class:'btn primary',onclick:()=>top.scrollIntoView({behavior:'smooth'})},'Ver catálogo'),S.site.creatorOn&&h('a',{class:'btn',href:'#creador'},'Crea tu propio mod'))),
+    h('div',{class:'stats'},
+      h('div',{class:'stat'},h('b',null,S.mods.length),h('span',null,'add-ons')),
+      h('div',{class:'stat'},h('b',null,prem),h('span',null,'premium')),
+      h('div',{class:'stat'},h('b',null,S.mods.length-prem),h('span',null,'gratis'))),
+    top,
+    h('div',{class:'tools'},
+      h('div',{class:'search'},h('input',{type:'search',id:'q',placeholder:'Buscar add-ons','aria-label':'Buscar add-ons',value:filter.q,oninput:e=>{filter.q=e.target.value;fill()}})),chips),
+    grid);
+}
+
+/* --- Creador --- */
+const B={type:'arma',name:'Espada de rubí',ns:'forja',id:'',dmg:8,dur:800,glint:false,nut:6,sat:0.6,always:false,stack:64,
+  color:'#d63a4a',erase:false,sym:false,touched:false,file:0,px:null,uu:null};
+const out={};
+const PALETTE=['#dfe6ee','#9fb0c0','#6b4a2b','#d63a4a','#f27a86','#e5a823','#4caf50','#2f7fd1','#7a4bd1','#1b1e24'];
+function defaultSprite(t){
+  const p=Array(256).fill(''),s=(x,y,c)=>{if(x>=0&&y>=0&&x<16&&y<16)p[y*16+x]=c};
+  if(t==='arma'){
+    for(let x=6;x<=13;x++){s(x,15-x,'#dfe6ee');s(x-1,15-x,'#9fb0c0')}
+    for(let i=3;i<=7;i++)s(i,i+5,'#e5a823');
+    for(let i=1;i<=4;i++)s(i,15-i,'#6b4a2b');
+  }else{
+    for(let y=4;y<=14;y++)for(let x=3;x<=13;x++){const d=Math.hypot(x-8,y-9);if(d<5.2)s(x,y,d<2.6&&x<8&&y<9?'#f27a86':'#d63a4a')}
+    s(8,3,'#6b4a2b');s(8,4,'#6b4a2b');s(9,3,'#4caf50');s(10,3,'#4caf50');
+  }
+  return p;
+}
+function itemId(){return B.id||slug(B.name)||'mi_item'}
+function itemJson(){
+  const id=itemId(),comp={'minecraft:icon':{textures:{default:id}},'minecraft:display_name':{value:B.name||id}};
+  const desc={identifier:B.ns+':'+id,menu_category:B.type==='arma'?{category:'equipment',group:'itemGroup.name.sword'}:{category:'items'}};
+  if(B.type==='arma'){
+    comp['minecraft:max_stack_size']=1;comp['minecraft:hand_equipped']=true;
+    comp['minecraft:damage']=clamp(B.dmg,1,100);comp['minecraft:durability']={max_durability:clamp(B.dur,1,32767)};
+    comp['minecraft:enchantable']={value:14,slot:'sword'};if(B.glint)comp['minecraft:glint']=true;
+  }else{
+    comp['minecraft:max_stack_size']=clamp(B.stack,1,64)||64;
+    comp['minecraft:food']={nutrition:clamp(B.nut,0,20),saturation_modifier:Number(B.sat)||0,can_always_eat:!!B.always};
+    comp['minecraft:use_modifiers']={use_duration:1.6,movement_modifier:0.35};
+  }
+  return JSON.stringify({format_version:'1.21.60','minecraft:item':{description:desc,components:comp}},null,2);
+}
+function genFiles(){
+  const id=itemId(),pack=slug(B.name)||'mi_mod',bp=pack+'_BP/',rp=pack+'_RP/',name=B.name||id;
+  const man=(type,u1,u2,dep)=>JSON.stringify({format_version:2,header:{name:name+(type==='data'?' BP':' RP'),description:'Creado con '+S.site.name,uuid:u1,version:[1,0,0],min_engine_version:[1,21,60]},modules:[{type,uuid:u2,version:[1,0,0]}],...(dep?{dependencies:[{uuid:dep,version:[1,0,0]}]}:{})},null,2);
+  const lang='item.'+B.ns+':'+id+'.name='+name+'\nitem.'+B.ns+':'+id+'='+name+'\n';
+  return [
+    {path:bp+'manifest.json',label:'BP manifest',text:man('data',B.uu[0],B.uu[1],B.uu[2])},
+    {path:bp+'items/'+id+'.json',label:'BP item',text:itemJson()},
+    {path:rp+'manifest.json',label:'RP manifest',text:man('resources',B.uu[2],B.uu[3])},
+    {path:rp+'textures/item_texture.json',label:'item_texture',text:JSON.stringify({resource_pack_name:pack,texture_name:'atlas.items',texture_data:{[id]:{textures:'textures/items/'+id}}},null,2)},
+    {path:rp+'textures/items/'+id+'.png',label:'textura PNG',bin:true},
+    {path:rp+'texts/languages.json',label:'languages',text:'["en_US","es_ES"]'},
+    {path:rp+'texts/en_US.lang',label:'en_US.lang',text:lang},
+    {path:rp+'texts/es_ES.lang',label:'es_ES.lang',text:lang}
+  ];
+}
+function spriteCanvas(){
+  const c=document.createElement('canvas');c.width=c.height=16;const x=c.getContext('2d');
+  B.px.forEach((v,i)=>{if(v){x.fillStyle=v;x.fillRect(i%16,Math.floor(i/16),1,1)}});return c;
+}
+function drawPaint(){
+  const cv=out.paint,x=cv.getContext('2d');
+  for(let i=0;i<256;i++){const px=i%16,py=Math.floor(i/16);x.fillStyle=(px+py)%2?'#8d939c':'#a4aab3';x.fillRect(px*16,py*16,16,16);if(B.px[i]){x.fillStyle=B.px[i];x.fillRect(px*16,py*16,16,16)}}
+  const p=out.prev.getContext('2d');p.clearRect(0,0,16,16);p.drawImage(spriteCanvas(),0,0);
+}
+function updateOutput(){
+  drawPaint();
+  const files=genFiles();out.files=files;if(B.file>=files.length)B.file=0;
+  out.list.replaceChildren(...files.map((f,i)=>h('button',{class:'chip'+(i===B.file?' on':''),onclick:()=>{B.file=i;updateOutput()}},f.label)));
+  const f=files[B.file];
+  out.path.textContent=f.path;
+  out.code.textContent=f.bin?'Imagen de 16×16 píxeles. Va dentro del paquete; no se puede mostrar como texto.':f.text;
+  out.copy.disabled=!!f.bin;
+}
+let zipP=null;
+function loadZip(){
+  if(window.JSZip) return Promise.resolve();
+  return zipP||(zipP=new Promise((ok,no)=>{const s=document.createElement('script');s.src='https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js';s.onload=ok;s.onerror=()=>{zipP=null;no(new Error('zip'))};document.head.append(s)}));
+}
+async function downloadPack(){
+  const canSave=env.dl||!hasClaude;
+  if(!canSave){toast('La descarga no está disponible en esta vista. Copia los archivos uno a uno.');return}
+  out.dl.disabled=true;
+  try{
+    await loadZip();
+    const z=new JSZip(),png=await new Promise(r=>spriteCanvas().toBlob(r,'image/png'));
+    for(const f of genFiles())z.file(f.path,f.bin?png:f.text);
+    const blob=await z.generateAsync({type:'blob'}),name=(slug(B.name)||'mi_mod')+'_addon.zip';
+    if(env.dl){await env.dl.save({filename:name,data:blob});toast('Guardado. Cambia la extensión a .mcaddon para importarlo')}
+    else{const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=name;a.click();toast('Descargado. Cambia la extensión a .mcaddon')}
+  }catch(e){if(!e||e.code!=='declined')toast('No se pudo crear el paquete')}
+  finally{out.dl.disabled=false}
+}
+function numF(label,key,min,max,step){
+  const i=h('input',{type:'number',id:'b_'+key,value:B[key],min,max,step:step||1,inputmode:'decimal'});
+  i.addEventListener('input',()=>{B[key]=i.value===''?0:Number(i.value);updateOutput()});
+  return h('div',{class:'field'},h('label',{for:'b_'+key},label),i);
+}
+function viewBuilder(){
+  if(!B.px){B.px=defaultSprite(B.type);B.uu=[uuid(),uuid(),uuid(),uuid()]}
+  const ul=getUnlock(),canSave=env.dl||!hasClaude;
+  const nameI=h('input',{id:'b_name',value:B.name,maxlength:40}),
+        idI=h('input',{id:'b_id',value:B.id,placeholder:slug(B.name)||'mi_item',maxlength:30}),
+        nsI=h('input',{id:'b_ns',value:B.ns,maxlength:12});
+  const typeS=h('select',{id:'b_type'},h('option',{value:'arma',selected:B.type==='arma'},'Arma (espada)'),h('option',{value:'comida',selected:B.type==='comida'},'Comida'));
+  const stats=h('div',{class:'grid2'});
+  const fillStats=()=>stats.replaceChildren(...(B.type==='arma'?[numF('Daño','dmg',1,100),numF('Durabilidad','dur',1,32767),
+      h('div',{class:'field chk'},(()=>{const c=h('input',{type:'checkbox',id:'b_glint',checked:B.glint});c.addEventListener('change',()=>{B.glint=c.checked;updateOutput()});return c})(),h('label',{for:'b_glint'},'Brillo encantado'))]
+    :[numF('Nutrición (0-20)','nut',0,20),numF('Saturación','sat',0,2,0.1),numF('Máx. por pila','stack',1,64),
+      h('div',{class:'field chk'},(()=>{const c=h('input',{type:'checkbox',id:'b_always',checked:B.always});c.addEventListener('change',()=>{B.always=c.checked;updateOutput()});return c})(),h('label',{for:'b_always'},'Se puede comer con el hambre llena'))]));
+  fillStats();
+  nameI.addEventListener('input',()=>{B.name=nameI.value;idI.placeholder=slug(B.name)||'mi_item';updateOutput()});
+  idI.addEventListener('input',()=>{B.id=slug(idI.value);updateOutput()});
+  nsI.addEventListener('input',()=>{B.ns=slug(nsI.value)||'forja';updateOutput()});
+  typeS.addEventListener('change',()=>{
+    const defs={arma:'Espada de rubí',comida:'Manzana mágica'};
+    const wasDefault=B.name===defs.arma||B.name===defs.comida;
+    B.type=typeS.value;
+    if(!B.touched)B.px=defaultSprite(B.type);
+    if(wasDefault){B.name=defs[B.type];nameI.value=B.name;idI.placeholder=slug(B.name)}
+    fillStats();updateOutput();
+  });
+  const cv=h('canvas',{class:'paint',width:256,height:256,'aria-label':'Lienzo de 16 por 16 píxeles'});
+  out.paint=cv;out.prev=h('canvas',{class:'prev',width:16,height:16,'aria-label':'Vista previa'});
+  let painting=false;
+  const set=(x,y,v)=>{if(x>=0&&y>=0&&x<16&&y<16)B.px[y*16+x]=v};
+  const paint=e=>{
+    const r=cv.getBoundingClientRect(),x=Math.floor((e.clientX-r.left)/r.width*16),y=Math.floor((e.clientY-r.top)/r.height*16);
+    if(x<0||y<0||x>15||y>15)return;const v=B.erase?'':B.color;B.touched=true;set(x,y,v);if(B.sym)set(15-x,y,v);drawPaint();
+  };
+  cv.addEventListener('pointerdown',e=>{cv.setPointerCapture(e.pointerId);painting=true;paint(e)});
+  cv.addEventListener('pointermove',e=>{if(painting)paint(e)});
+  ['pointerup','pointercancel'].forEach(t=>cv.addEventListener(t,()=>{if(painting){painting=false;updateOutput()}}));
+  const sw=h('div',{class:'sw'});
+  const colorI=h('input',{type:'color',id:'b_color',value:B.color,'aria-label':'Color'});
+  const drawSw=()=>sw.replaceChildren(...PALETTE.map(c=>h('button',{type:'button',style:'background:'+c,class:B.color===c&&!B.erase?'on':'','aria-label':'Color '+c,onclick:()=>{B.color=c;B.erase=false;colorI.value=c;drawSw()}})));
+  colorI.addEventListener('input',()=>{B.color=colorI.value;B.erase=false;drawSw()});drawSw();
+  const eraseB=h('button',{class:'btn sm',type:'button',onclick:()=>{B.erase=!B.erase;eraseB.textContent=B.erase?'Goma activa':'Goma';drawSw()}},'Goma');
+  const symC=h('input',{type:'checkbox',id:'b_sym',checked:B.sym});symC.addEventListener('change',()=>{B.sym=symC.checked});
+  out.list=h('div',{class:'chips'});out.path=h('div',{class:'mono muted',style:'font-size:12px;overflow-wrap:anywhere'});
+  out.code=h('pre',{class:'code'});
+  out.copy=h('button',{class:'btn sm',onclick:()=>copyText(out.files[B.file].text||'')},'Copiar archivo');
+  out.dl=h('button',{class:'btn primary',onclick:downloadPack},'Descargar paquete (.zip)');
+  const node=h('div',null,
+    h('div',{class:'page-h'},h('h1',null,'Creador de mods'),
+      h('p',null,env.owner?'Vista de dueño: el creador está abierto para ti.':'Acceso activo: '+(ul&&ul.exp?'vence el '+new Date(ul.exp).toLocaleDateString('es'):'de por vida')+'.')),
+    h('div',{class:'builder'},
+      h('div',{class:'panel'},
+        h('h2',null,'1. Define tu objeto'),
+        h('div',{class:'grid2'},
+          h('div',{class:'field'},h('label',{for:'b_type'},'Tipo'),typeS),
+          h('div',{class:'field'},h('label',{for:'b_name'},'Nombre'),nameI),
+          h('div',{class:'field'},h('label',{for:'b_ns'},'Espacio de nombres'),nsI),
+          h('div',{class:'field'},h('label',{for:'b_id'},'ID del objeto'),idI)),
+        stats,
+        h('h2',null,'2. Dibuja la textura'),
+        h('div',{class:'row'},cv,h('div',{class:'stack',style:'gap:10px'},out.prev,eraseB)),
+        h('div',{class:'row'},colorI,sw),
+        h('div',{class:'field chk'},symC,h('label',{for:'b_sym'},'Simetría horizontal')),
+        h('button',{class:'btn sm',type:'button',style:'align-self:flex-start',onclick:()=>{B.px=Array(256).fill('');B.touched=true;updateOutput()}},'Limpiar lienzo')),
+      h('div',{class:'panel'},
+        h('h2',null,'3. Tu paquete'),
+        h('p',{class:'muted'},'Incluye el paquete de comportamiento (BP) y el de recursos (RP). Una vez en el mundo, obtén el objeto con /give @s '+'(tu espacio de nombres):(tu ID).'),
+        out.list,out.path,out.code,
+        h('div',{class:'row'},out.copy,out.dl),
+        !canSave&&h('div',{class:'notice'},'En esta vista no se puede guardar el paquete completo. Copia cada archivo y la textura la tienes que dibujar de nuevo en tu PC.'),
+        h('div',{class:'notice'},'El archivo descargado es un .zip. Cámbiale la extensión a .mcaddon para importarlo en Minecraft.'))));
+  queueMicrotask(updateOutput);
+  return node;
+}
+function viewLocked(){
+  const input=h('input',{id:'code',placeholder:'XXXX-XXXX-XXXX',autocomplete:'off',autocapitalize:'characters',class:'mono'});
+  const btn=h('button',{class:'btn primary',onclick:()=>redeem(input,btn)},'Activar');
+  return h('div',null,
+    h('div',{class:'page-h'},h('h1',null,'Creador de mods'),
+      h('p',null,'Haz tus propios objetos para Bedrock: elige el tipo, ajusta sus valores, dibuja la textura de 16×16 y descarga el paquete listo para importar.')),
+    h('div',{class:'plans'},...S.plans.map(p=>{
+      const l=waLink('Hola, quiero el acceso al creador de mods: '+p.name+' ('+money(p.price)+').');
+      return h('div',{class:'plan'},h('h3',null,p.name),h('div',{class:'price'},money(p.price)),
+        h('p',{class:'muted'},p.days?p.days+' días de acceso':'Acceso permanente'),
+        l?h('a',{class:'btn primary',href:l,target:'_blank',rel:'noopener',onclick:()=>bump('buys')},'Comprar acceso'):h('button',{class:'btn',disabled:true},'Próximamente'));
+    })),
+    h('div',{class:'panel',style:'max-width:460px'},h('h2',null,'¿Ya tienes un código?'),
+      h('div',{class:'field'},h('label',{for:'code'},'Código de acceso'),input),btn,
+      h('p',{class:'muted',style:'font-size:13px'},'Tras el pago recibes tu código por el mismo chat.')));
+}
+let creatorCounted=false;
+function viewCreator(){
+  if(!creatorCounted){creatorCounted=true;bump('creator')}
+  if(!S.site.creatorOn) return h('div',{class:'empty'},'El creador no está disponible por ahora.');
+  return (env.owner||getUnlock())?viewBuilder():viewLocked();
+}
+
+/* --- Admin --- */
+function changed(){updateBar()}
+function updateBar(){
+  if(!barEl)return;const dirty=D&&JSON.stringify(D)!==JSON.stringify(S);barEl.hidden=!dirty;
+}
+function fld(label,obj,key,o){
+  o=o||{};const id='f_'+key+Math.random().toString(36).slice(2,6),t=o.type||'text';let inp;
+  if(t==='textarea')inp=h('textarea',{id,rows:o.rows||3,value:obj[key]??''});
+  else if(t==='select')inp=h('select',{id},...o.options.map(op=>h('option',{value:op,selected:op===obj[key]},op)));
+  else if(t==='checkbox')inp=h('input',{id,type:'checkbox',checked:!!obj[key]});
+  else inp=h('input',{id,type:t,value:obj[key]??'',placeholder:o.ph||null,inputmode:o.mode||null,step:o.step||null});
+  inp.addEventListener(t==='select'||t==='checkbox'?'change':'input',()=>{
+    obj[key]=t==='checkbox'?inp.checked:t==='number'?Number(inp.value):inp.value;changed();
+  });
+  return h('div',{class:'field'+(t==='checkbox'?' chk':'')},...(t==='checkbox'?[inp,h('label',{for:id},label)]:[h('label',{for:id},label),inp]),o.hint&&h('small',null,o.hint));
+}
+function tabResumen(){
+  const prem=D.mods.filter(m=>m.premium).length,v=env.visits;
+  const now=Date.now();
+  const stat=(n,l)=>h('div',{class:'tile'},h('b',null,n),h('span',null,l));
+  const traffic=!v?[h('p',{class:'muted'},env.db?'Cargando tráfico…':'El tráfico no está disponible en esta vista.')]:[
+    h('div',{class:'tiles'},
+      stat(v.length,'visitantes únicos'),stat(v.reduce((a,x)=>a+(x.n||0),0),'aperturas'),
+      stat(v.filter(x=>now-(x.last||0)<6048e5).length,'activos en 7 días'),
+      stat(v.reduce((a,x)=>a+(x.buys||0),0),'clics en comprar'),stat(v.reduce((a,x)=>a+(x.creator||0),0),'aperturas del creador'))];
+  return h('div',{class:'stack'},
+    h('div',{class:'tiles'},stat(D.mods.length,'add-ons'),stat(prem,'premium'),stat(D.mods.length-prem,'gratis'),stat(D.codes.length,'códigos activos')),
+    h('h2',null,'Tráfico'),...traffic,
+    h('div',{class:'notice'},'Solo se cuentan las personas que Claude identifica como usuarios con permiso de escritura en esta página. Las visitas anónimas desde un enlace público no quedan registradas. Para medir tráfico público real hace falta alojar la página con un servidor propio.'),
+    !(S.site.whatsapp||'').replace(/\D/g,'')&&h('div',{class:'notice'},'Todavía no configuraste tu WhatsApp en la pestaña Página. Hasta entonces los botones de compra aparecen como "Próximamente".'));
+}
+function modForm(fill){
+  const E=editing;
+  return h('div',{class:'panel'},h('h2',null,E._new?'Nuevo mod':'Editar mod'),
+    h('div',{class:'grid2'},fld('Nombre',E,'name'),fld('Categoría',E,'cat',{type:'select',options:CATS}),fld('Versión de Bedrock',E,'version'),fld('Tono del icono (0-360)',E,'hue',{type:'number',mode:'numeric'})),
+    fld('Descripción',E,'desc',{type:'textarea'}),
+    fld('Es premium (de pago)',E,'premium',{type:'checkbox'}),
+    h('div',{class:'grid2'},fld('Precio',E,'price',{type:'number',step:'0.5',mode:'decimal',hint:'Solo si es premium'}),fld('Enlace de descarga (https)',E,'downloadUrl',{ph:'https://…',hint:'Solo para mods gratis'})),
+    h('div',{class:'row'},
+      h('button',{class:'btn primary',onclick:()=>{
+        if(!String(E.name).trim()){toast('Falta el nombre');return}
+        const {_new,...m}=E;m.name=m.name.trim();m.example=false;
+        const i=D.mods.findIndex(x=>x.id===m.id);if(i>=0)D.mods[i]=m;else D.mods.unshift(m);
+        editing=null;changed();fill();
+      }},'Guardar en el borrador'),
+      h('button',{class:'btn',onclick:()=>{editing=null;fill()}},'Cancelar')));
+}
+function tabMods(fill){
+  if(editing)return modForm(fill);
+  const w=h('div',null,h('button',{class:'btn primary',onclick:()=>{editing={id:'m'+Date.now().toString(36),name:'',cat:'Survival',version:S.site.version,desc:'',premium:true,price:5,downloadUrl:'',hue:Math.floor(Math.random()*360),_new:true};fill()}},'Añadir mod'));
+  D.mods.forEach((m,i)=>w.append(h('div',{class:'li'},
+    h('div',{class:'t'},h('b',null,m.name),h('span',{class:'muted',style:'font-size:13px'},m.cat+' · '+(m.premium?money(m.price):'Gratis')+(m.example?' · ejemplo':''))),
+    h('div',{class:'row'},
+      h('button',{class:'btn sm',onclick:()=>{editing={...m};fill()}},'Editar'),
+      twoStep(h('button',{class:'btn sm danger'},'Borrar'),'¿Seguro?',()=>{D.mods.splice(i,1);changed();fill()})))));
+  return w;
+}
+function newCodes(){try{return JSON.parse(sessionStorage.getItem('fb_new')||'[]')}catch(e){return[]}}
+function tabCodes(fill){
+  const g={label:'',plan:D.plans[0].name};
+  const w=h('div',{class:'stack'});
+  const list=newCodes();
+  w.append(h('div',{class:'panel'},h('h2',null,'Generar código'),
+    h('p',{class:'muted'},'El código se muestra una sola vez. En la página solo queda su huella; guárdalo o envíaselo al comprador antes de salir.'),
+    h('div',{class:'grid2'},fld('Para quién (nota tuya)',g,'label'),fld('Plan',g,'plan',{type:'select',options:D.plans.map(p=>p.name)})),
+    (()=>{const b=h('button',{class:'btn primary',style:'align-self:flex-start'},'Generar');
+      b.addEventListener('click',async()=>{
+        try{
+          const code=randCode(),hh=await sha(code),p=D.plans.find(x=>x.name===g.plan)||D.plans[0];
+          D.codes.push({id:'c'+Date.now().toString(36),label:g.label||'Sin nota',hash:hh,planName:p.name,days:p.days,created:Date.now()});
+          const l=newCodes();l.unshift({label:g.label||'Sin nota',plan:p.name,code});
+          try{sessionStorage.setItem('fb_new',JSON.stringify(l))}catch(e){}
+          changed();fill();
+        }catch(e){toast('Tu navegador no permite generar códigos aquí')}
+      });return b})()));
+  if(list.length)w.append(h('div',{class:'panel'},h('h2',null,'Códigos nuevos'),...list.map(c=>h('div',{class:'li',style:'margin-top:0'},
+    h('div',{class:'t'},h('div',{class:'code-new'},c.code),h('span',{class:'muted',style:'font-size:13px'},c.label+' · '+c.plan)),
+    h('button',{class:'btn sm',onclick:()=>copyText(c.code)},'Copiar')))));
+  const act=h('div',null,h('h2',null,'Códigos activos'));
+  if(!D.codes.length)act.append(h('p',{class:'muted',style:'margin-top:8px'},'Todavía no hay códigos.'));
+  D.codes.forEach((c,i)=>act.append(h('div',{class:'li'},
+    h('div',{class:'t'},h('b',null,c.label),h('span',{class:'muted',style:'font-size:13px'},c.planName+' · '+new Date(c.created).toLocaleDateString('es'))),
+    twoStep(h('button',{class:'btn sm danger'},'Revocar'),'¿Seguro?',()=>{D.codes.splice(i,1);changed();fill()}))));
+  w.append(act);return w;
+}
+function tabPage(){
+  const s=D.site;
+  return h('div',{class:'stack'},
+    h('div',{class:'panel'},h('h2',null,'Portada'),
+      fld('Nombre de la tienda',s,'name'),fld('Título principal',s,'heroTitle',{type:'textarea',rows:2}),fld('Texto de apoyo',s,'heroSub',{type:'textarea'}),
+      h('div',{class:'grid2'},fld('Versión de Bedrock',s,'version'),fld('Símbolo de moneda',s,'currency'))),
+    h('div',{class:'panel'},h('h2',null,'Aviso superior'),
+      fld('Mostrar aviso',s,'announceOn',{type:'checkbox'}),fld('Texto del aviso',s,'announcement')),
+    h('div',{class:'panel'},h('h2',null,'Ventas'),
+      fld('WhatsApp de contacto',s,'whatsapp',{mode:'numeric',ph:'5355551234',hint:'Solo números, con código de país.'}),
+      fld('Activar el creador de mods',s,'creatorOn',{type:'checkbox'}),
+      h('h3',null,'Planes del creador'),
+      ...D.plans.map(p=>h('div',{class:'grid2'},fld('Plan',p,'name'),fld('Días (0 = de por vida)',p,'days',{type:'number',mode:'numeric'}),fld('Precio',p,'price',{type:'number',step:'0.5',mode:'decimal'})))));
+}
+function refreshAdmin(){const b=document.getElementById('admin-body');if(b)b.replaceChildren(adminContent())}
+function adminContent(){
+  const fill=refreshAdmin;
+  return adminTab==='resumen'?tabResumen():adminTab==='mods'?tabMods(fill):adminTab==='codigos'?tabCodes(fill):tabPage();
+}
+async function publishDraft(btn){
+  if(!env.art){toast('Publicar no está disponible en esta vista');return}
+  btn.disabled=true;
+  try{await env.art.publish(buildDoc(D))}
+  catch(e){
+    const c=e&&e.code;
+    if(c==='conflict')return;
+    toast(c==='not_writer'||c==='not_granted'?'Tu cuenta no puede publicar esta página':c==='too_large'?'La página es demasiado grande':'No se pudo publicar ('+(c||'error')+')');
+  }finally{btn.disabled=false}
+}
+function viewAdmin(){
+  if(!D)D=structuredClone(S);
+  const tabs=[['resumen','Resumen'],['mods','Mods'],['codigos','Códigos'],['pagina','Página']];
+  const body=h('div',{id:'admin-body'},adminContent());
+  const tb=h('div',{class:'tabs',role:'tablist'});
+  const drawTabs=()=>tb.replaceChildren(...tabs.map(([id,l])=>h('button',{class:'chip'+(adminTab===id?' on':''),role:'tab','aria-selected':adminTab===id,onclick:()=>{adminTab=id;editing=null;drawTabs();refreshAdmin()}},l)));
+  drawTabs();
+  return h('div',null,
+    h('div',{class:'page-h'},h('h1',null,'Panel de administración'),
+      h('p',null,'Solo tú ves esta sección. Los cambios quedan en un borrador hasta que pulses Publicar.')),
+    tb,body);
+}
+function pubbar(){
+  const pub=h('button',{class:'btn primary'},'Publicar cambios');pub.addEventListener('click',()=>publishDraft(pub));
+  barEl=h('div',{class:'pubbar'},h('span',{style:'font-weight:600'},'Tienes cambios sin publicar'),
+    h('div',{class:'row'},h('button',{class:'btn',onclick:()=>{D=null;editing=null;render()}},'Descartar'),pub));
+  barEl.hidden=true;return barEl;
+}
+
+/* ---------- arranque ---------- */
+function render(){
+  barEl=null;
+  if(view==='admin'&&!env.owner)view='catalogo';
+  const v=view==='creador'?viewCreator():view==='admin'?viewAdmin():viewCatalog();
+  root.replaceChildren(...header(),h('main',{class:'wrap'},v),footer());
+  if(view==='admin'){root.append(pubbar());updateBar()}
+}
+window.addEventListener('hashchange',()=>{
+  const n=location.hash.slice(1);view=VIEWS.includes(n)?n:'catalogo';render();window.scrollTo(0,0);
+});
+render();
+if(hasClaude){
+  claude.use('user').then(async u=>{
+    if(!u)return;
+    env.owner=await u.isOwner();env.uid=await u.id();
+    if(env.owner&&(view==='admin'||location.hash==='#admin'))view='admin';
+    render();trackVisit();loadVisits();
+  }).catch(()=>{});
+  claude.use('artifact').then(a=>{env.art=a}).catch(()=>{});
+  claude.use('db').then(d=>{env.db=d;trackVisit();loadVisits()}).catch(()=>{});
+  claude.use('downloads').then(d=>{env.dl=d;if(view==='creador')render()}).catch(()=>{});
+}
+})();
+</script>
+
+</body></html>
